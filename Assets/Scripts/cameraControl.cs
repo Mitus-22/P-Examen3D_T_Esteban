@@ -2,30 +2,27 @@ using UnityEngine;
 
 public class cameraControl : MonoBehaviour
 {
-    float velocidadRotacion;
-    public Transform player;
-    public Transform target;
-    float mouseX;
-    float mouseY;
+    public Transform objetivo; // El GameObject que la cámara debe seguir (el jugador)
+    public float distancia = 5.0f;
+    public float altura = 2.0f;
+    public float sensibilidadRaton = 2.0f;
 
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
-    void Start()
+    private float rotacionX = 0.0f;
+    private float rotacionY = 0.0f;
+
+    void LateUpdate()
     {
-        velocidadRotacion = 1f;
-        Cursor.lockState = CursorLockMode.Locked;
+        if (objetivo == null) return;
+
+        rotacionX += Input.GetAxis("Mouse X") * sensibilidadRaton;
+        rotacionY -= Input.GetAxis("Mouse Y") * sensibilidadRaton;
+        rotacionY = Mathf.Clamp(rotacionY, -30f, 60f); // Limita el ángulo vertical
+
+        Quaternion rotacion = Quaternion.Euler(rotacionY, rotacionX, 0);
+        Vector3 posicionObjetivo = objetivo.position - rotacion * Vector3.forward * distancia;
+        posicionObjetivo.y += altura;
+
+        transform.rotation = rotacion;
+        transform.position = posicionObjetivo;
     }
-
-    // Update is called once per frame
-    void Update()
-    {
-        mouseX += Input.GetAxis("Mouse X") * velocidadRotacion;
-        mouseY -= Input.GetAxis("Mouse Y") * velocidadRotacion;
-        mouseY = Mathf.Clamp(mouseY, -45, 60);
-
-        transform.LookAt(target);
-        target.rotation = Quaternion.Euler(mouseY, mouseX, 0);
-        player.rotation = Quaternion.Euler(0,mouseX,0); 
-
-    }
-
 }

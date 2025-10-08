@@ -1,61 +1,91 @@
 using UnityEngine;
 
+[RequireComponent(typeof(Rigidbody))]
 public class playerControl : MonoBehaviour
 {
-    public float speed = 5f;           // Velocidad del movimiento
-    public float mouseSensitivity = 2f; // Sensibilidad del ratón
-    public Transform playerCamera;     // Cámara del jugador
-    public float lookUpLimit = -60f;   // Limite hacia arriba
-    public float lookDownLimit = 60f;  // Limite hacia abajo
-    public float jumpForce = 5f;       // Fuerza de salto
-    public LayerMask groundMask;       // Máscara de suelo (para verificar si el jugador está en el suelo)
+    public float velocidadMovimiento = 5f;
+    public float fuerzaSalto = 5f;
+    public float sensibilidadGiro = 10f;
+    public Transform camaraPrincipal; // Asigna la cámara principal o un objeto "objetivo" de la cámara
+    public LayerMask capaDeSuelo;
 
-    private float rotationX = 0f;      // Ángulo de rotación de la cámara
-    private bool isGrounded;           // Verificación si el jugador está en el suelo
-    private Rigidbody rb;              // Referencia al Rigidbody
+    private Rigidbody rb;
+    private bool estaEnElSuelo;
 
     [SerializeField] Animator anim;
 
     void Start()
     {
-        rb = GetComponent<Rigidbody>();  // Obtenemos el Rigidbody al iniciar
+        rb = GetComponent<Rigidbody>();
+        Cursor.lockState = CursorLockMode.Locked;
+        Cursor.visible = false;
+        anim = GetComponentInChildren<Animator>(); // o GetComponent<Animator>() si el Animator está en el mismo objeto
+    }
+
+    void FixedUpdate()
+    {
+        // Obtener la entrada del teclado para el movimiento
+        float entradaHorizontal = Input.GetAxis("Horizontal");
+        float entradaVertical = Input.GetAxis("Vertical");
+
+        Vector3 direccionMovimiento = new Vector3(entradaHorizontal, 0f, entradaVertical).normalized;
+
+        if (direccionMovimiento.magnitude >= 0.1f)
+        {
+            // Calcula la rotación del jugador en base a la cámara
+            float anguloObjetivo = Mathf.Atan2(direccionMovimiento.x, direccionMovimiento.z) * Mathf.Rad2Deg + camaraPrincipal.eulerAngles.y;
+            Quaternion rotacionObjetivo = Quaternion.Euler(0f, anguloObjetivo, 0f);
+            transform.rotation = Quaternion.Slerp(transform.rotation, rotacionObjetivo, sensibilidadGiro * Time.fixedDeltaTime);
+
+            // Mueve el personaje en la dirección en la que está mirando
+            Vector3 moverEnDireccion = Quaternion.Euler(0f, anguloObjetivo, 0f) * Vector3.forward;
+            rb.linearVelocity = new Vector3(moverEnDireccion.x * velocidadMovimiento, rb.linearVelocity.y, moverEnDireccion.z * velocidadMovimiento);
+
+            // Establece la velocidad de la animación
+            anim.SetFloat("Speed", direccionMovimiento.magnitude);
+        }
+        else
+        {
+            // Si no hay input, el personaje se detiene en el plano horizontal
+            rb.linearVelocity = new Vector3(0f, rb.linearVelocity.y, 0f);
+
+            // Si no hay input, el personaje se detiene
+            rb.linearVelocity = new Vector3(0f, rb.linearVelocity.y, 0f);
+            anim.SetFloat("Speed", 0f); // Establece la velocidad a 0 para volver a Idle
+        }
     }
 
     void Update()
     {
-        // Comprobamos si estamos en el suelo
-        isGrounded = Physics.Raycast(transform.position, Vector3.down, 1f, groundMask);
-
-        // Movimiento del jugador con WASD
-        float moveX = Input.GetAxis("Horizontal") * speed * Time.deltaTime;
-        float moveZ = Input.GetAxis("Vertical") * speed * Time.deltaTime;
-        transform.Translate(moveX, 0, moveZ);
-        anim.SetBool("isRunning", true);
-
-        // Movimiento de la cámara con el ratón
-        float mouseX = Input.GetAxis("Mouse X") * mouseSensitivity;
-        float mouseY = -Input.GetAxis("Mouse Y") * mouseSensitivity;
-
-        // Rotar el jugador hacia la izquierda/derecha
-        transform.Rotate(0, mouseX, 0);
-
-        // Rotar la cámara hacia arriba/abajo (limitado)
-        rotationX += mouseY;
-        rotationX = Mathf.Clamp(rotationX, lookUpLimit, lookDownLimit);
-        playerCamera.localRotation = Quaternion.Euler(rotationX, 0, 0);
-
-        // Salto con la tecla Espacio (si está en el suelo)
-        if (isGrounded && Input.GetKeyDown(KeyCode.Space))
+        // Salto si está en el suelo y se presiona espacio
+        if (Input.GetKeyDown(KeyCode.Space) && estaEnElSuelo)
         {
-            rb.AddForce(Vector3.up * jumpForce, ForceMode.Impulse);
+            rb.AddForce(Vector3.up * fuerzaSalto, ForceMode.Impulse);
+            estaEnElSuelo = false;
         }
+    }
 
-        if (Input.GetKeyDown(KeyCode.Escape))
+    // Comprobar si está en el suelo
+    void OnCollisionEnter(Collision collision)
+    {
+        if (((1 << collision.gameObject.layer) & capaDeSuelo) != 0)
         {
-            Application.Quit();
-        }
+            estaEnElSuelo = true;
 
+             // Activa el Trigger de salto
+            if (anim != null)
+            {
+                anim.SetTrigger("Jump");
+            }
+        }
+    }
+
+    void OnCollisionExit(Collision collision)
+    {
+        if (((1 << collision.gameObject.layer) & capaDeSuelo) != 0)
+        {
+            estaEnElSuelo = false;
+        }
     }
 }
-
 
