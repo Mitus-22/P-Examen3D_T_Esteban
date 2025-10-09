@@ -4,6 +4,7 @@ public class shotControl : MonoBehaviour
 {
     Rigidbody rb;
     [SerializeField] float power = 50f;
+    public playerControl owner;
 
     void Start()
     {
@@ -24,11 +25,19 @@ public class shotControl : MonoBehaviour
         if (other.gameObject.CompareTag("Enemy"))
         {
             enemyControl enemigo = other.gameObject.GetComponent<enemyControl>();
-            if (enemigo != null){
+            if (enemigo != null)
+            {
                 enemigo.Detener();
             }
-            clean();
             
+            other.gameObject.GetComponent<enemyControl>()?.Detener();
+            if (owner != null)
+            {
+                owner.enemykilled++;
+            }
+            
+            clean();
+
         }
 
     }

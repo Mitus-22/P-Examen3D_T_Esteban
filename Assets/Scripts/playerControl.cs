@@ -73,7 +73,8 @@ public class playerControl : MonoBehaviour
         if (Input.GetMouseButtonDown(1))
         {
             Vector3 spawnPos = transform.position + transform.forward * 1f + Vector3.up * 1.2f;
-            Instantiate(disparo, spawnPos, transform.rotation);
+            GameObject shot = Instantiate(disparo, spawnPos, transform.rotation);
+            shot.GetComponent<shotControl>().owner = this;
 
         }
 
@@ -99,6 +100,11 @@ public class playerControl : MonoBehaviour
         if (Other.gameObject.tag == "Enemy")
         {
             SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+        }
+
+        if (Other.gameObject.tag == "Item")
+        {
+            Destroy(Other.gameObject);
         }
     }
 
