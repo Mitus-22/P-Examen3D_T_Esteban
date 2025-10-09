@@ -1,91 +1,113 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
-[RequireComponent(typeof(Rigidbody))]
 public class playerControl : MonoBehaviour
 {
-    public float velocidadMovimiento = 5f;
-    public float fuerzaSalto = 5f;
-    public float sensibilidadGiro = 10f;
-    public Transform camaraPrincipal; // Asigna la cámara principal o un objeto "objetivo" de la cámara
-    public LayerMask capaDeSuelo;
+    CharacterController controller;
+    public int enemykilled = 0;
+    float speed = 10f,
+                           jump = 10f,
+                           gravity = -9.81f;
 
-    private Rigidbody rb;
-    private bool estaEnElSuelo;
+    Vector3 Movimiento;
+    [SerializeField] GameObject disparo;
+    [SerializeField] GameObject jetpack;
+    Animator anim;
 
-    [SerializeField] Animator anim;
+    public static bool F = false;
 
     void Start()
     {
-        rb = GetComponent<Rigidbody>();
-        Cursor.lockState = CursorLockMode.Locked;
-        Cursor.visible = false;
-        anim = GetComponentInChildren<Animator>(); // o GetComponent<Animator>() si el Animator está en el mismo objeto
+        controller = GetComponent<CharacterController>();
+        anim = GetComponent<Animator>();
     }
 
-    void FixedUpdate()
+    // Update is called once per frame
+    void Update()
     {
-        // Obtener la entrada del teclado para el movimiento
-        float entradaHorizontal = Input.GetAxis("Horizontal");
-        float entradaVertical = Input.GetAxis("Vertical");
+        Movimiento.x = Input.GetAxis("Horizontal") * speed;
+        Movimiento.z = Input.GetAxis("Vertical") * speed;
+        //Transformo la dirección a ejes locales del personaje
+        Movimiento = transform.TransformDirection(Movimiento);
 
-        Vector3 direccionMovimiento = new Vector3(entradaHorizontal, 0f, entradaVertical).normalized;
-
-        if (direccionMovimiento.magnitude >= 0.1f)
+        if (Input.GetKey(KeyCode.A) ||
+            Input.GetKey(KeyCode.W) ||
+            Input.GetKey(KeyCode.D) ||
+            Input.GetKey(KeyCode.S))
         {
-            // Calcula la rotación del jugador en base a la cámara
-            float anguloObjetivo = Mathf.Atan2(direccionMovimiento.x, direccionMovimiento.z) * Mathf.Rad2Deg + camaraPrincipal.eulerAngles.y;
-            Quaternion rotacionObjetivo = Quaternion.Euler(0f, anguloObjetivo, 0f);
-            transform.rotation = Quaternion.Slerp(transform.rotation, rotacionObjetivo, sensibilidadGiro * Time.fixedDeltaTime);
-
-            // Mueve el personaje en la dirección en la que está mirando
-            Vector3 moverEnDireccion = Quaternion.Euler(0f, anguloObjetivo, 0f) * Vector3.forward;
-            rb.linearVelocity = new Vector3(moverEnDireccion.x * velocidadMovimiento, rb.linearVelocity.y, moverEnDireccion.z * velocidadMovimiento);
-
-            // Establece la velocidad de la animación
-            anim.SetFloat("Speed", direccionMovimiento.magnitude);
+            anim.SetBool("Run", true);
         }
         else
         {
-            // Si no hay input, el personaje se detiene en el plano horizontal
-            rb.linearVelocity = new Vector3(0f, rb.linearVelocity.y, 0f);
-
-            // Si no hay input, el personaje se detiene
-            rb.linearVelocity = new Vector3(0f, rb.linearVelocity.y, 0f);
-            anim.SetFloat("Speed", 0f); // Establece la velocidad a 0 para volver a Idle
+            anim.SetBool("Run", false);
         }
-    }
 
-    void Update()
-    {
-        // Salto si está en el suelo y se presiona espacio
-        if (Input.GetKeyDown(KeyCode.Space) && estaEnElSuelo)
+        if (tocandoSuelo())
         {
-            rb.AddForce(Vector3.up * fuerzaSalto, ForceMode.Impulse);
-            estaEnElSuelo = false;
-        }
-    }
-
-    // Comprobar si está en el suelo
-    void OnCollisionEnter(Collision collision)
-    {
-        if (((1 << collision.gameObject.layer) & capaDeSuelo) != 0)
-        {
-            estaEnElSuelo = true;
-
-             // Activa el Trigger de salto
-            if (anim != null)
+            if (Input.GetKeyDown(KeyCode.Space))
             {
-                anim.SetTrigger("Jump");
+                Movimiento.y = jump;
+                anim.SetBool("Jump", true);
+            }
+
+            else
+            {
+                anim.SetBool("Jump", false);
             }
         }
+
+        if (Input.GetKeyDown(KeyCode.F))
+        {
+            F = true;
+        }
+        if (Input.GetKeyUp(KeyCode.F))
+        {
+            F = false;
+        }
+
+
+        Movimiento.y += gravity * Time.deltaTime;
+        controller.Move(Movimiento * Time.deltaTime);
+
+        //Si le das al boton izquierdo del raton (0) crea un Poryectil en la misma posicion y rotacion que el personaje
+        if (Input.GetMouseButtonDown(1))
+        {
+            Vector3 spawnPos = transform.position + transform.forward * 1f + Vector3.up * 1.2f;
+            Instantiate(disparo, spawnPos, transform.rotation);
+
+        }
+
+        if (Input.GetKeyDown(KeyCode.R))
+        {
+            SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+        }
+
+        if (Input.GetKeyDown(KeyCode.Escape))
+        {
+            Application.Quit();
+        }
+            
+        if (enemykilled >= 3)
+        {
+            jetpack.SetActive(true);
+        }
+
     }
 
-    void OnCollisionExit(Collision collision)
+    void OnCollisionEnter(Collision Other)
     {
-        if (((1 << collision.gameObject.layer) & capaDeSuelo) != 0)
+        if (Other.gameObject.tag == "Enemy")
         {
-            estaEnElSuelo = false;
+            SceneManager.LoadScene(SceneManager.GetActiveScene().name);
         }
     }
-}
 
+    bool tocandoSuelo()
+    {
+        return Physics.Raycast(transform.position,
+                               Vector3.down,
+                               0.2f);
+    }
+    
+
+}
