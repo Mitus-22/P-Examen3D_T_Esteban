@@ -16,6 +16,7 @@ public class playerControl : MonoBehaviour
     [SerializeField] GameObject disparo;
     [SerializeField] GameObject jetpack;
     [SerializeField] ParticleSystem fire;
+    [SerializeField] GameObject wintxt;
     Animator anim;
 
     Rigidbody rb;
@@ -145,6 +146,13 @@ public class playerControl : MonoBehaviour
                 playerTransform.position.z
             );
             jetpackTransform.localRotation = Quaternion.Euler(0, 180, 0);
+        }
+        
+        if (other.CompareTag("Finish"))
+        {
+            anim.SetTrigger("animWin");
+            wintxt.SetActive(true);
+            Debug.Log("You win!");
         }
 
     }
