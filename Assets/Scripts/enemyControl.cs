@@ -42,12 +42,6 @@ public class enemyControl : MonoBehaviour
         {
             agent.SetDestination(player.position);
             anim.SetBool("Walking", true);
-
-            // Si está muy cerca, reiniciar la escena
-            if (distance < attackRange)
-            {
-                SceneManager.LoadScene(SceneManager.GetActiveScene().name);
-            }
         }
         else
         {
@@ -74,21 +68,13 @@ public class enemyControl : MonoBehaviour
         agent.updatePosition = false;
         anim.SetTrigger("Crouch");
 
+        tag = "Dead"; // El enemigo ya no es un objetivo
+
         if (rb != null)
         {
             rb.constraints = RigidbodyConstraints.FreezeAll;
         }
     }
 
-    void OnCollisionEnter(Collision other)
-    {
-        if (isDead) return;
-
-        // Seguridad adicional si el jugador toca al enemigo
-        if (other.gameObject.CompareTag("Player"))
-        {
-            SceneManager.LoadScene(SceneManager.GetActiveScene().name);
-        }
-    }
 }
 

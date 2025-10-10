@@ -81,6 +81,7 @@ public class playerControl : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.R))
         {
             SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+            Debug.Log("Scene Reloaded");
         }
 
         if (Input.GetKeyDown(KeyCode.Escape))
@@ -95,16 +96,17 @@ public class playerControl : MonoBehaviour
 
     }
 
-    void OnCollisionEnter(Collision Other)
+    void OnTriggerEnter(Collider other)
     {
-        if (Other.gameObject.tag == "Enemy")
+        if (other.gameObject.CompareTag("Enemy"))
         {
             SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+            Debug.Log("Restart bc of collision with enemy");
         }
-
-        if (Other.gameObject.tag == "Item")
+        else if (other.gameObject.CompareTag("Item"))
         {
-            Destroy(Other.gameObject);
+            Destroy(other.gameObject);
+            Debug.Log("Collision with item");
         }
     }
 
