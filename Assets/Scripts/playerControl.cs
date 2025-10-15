@@ -41,6 +41,16 @@ public class playerControl : MonoBehaviour
     void Update()
     {
 
+            if (Input.GetKeyDown(KeyCode.R))
+            {
+                SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+            }
+
+            if (Input.GetKeyDown(KeyCode.Escape))
+            {
+                Application.Quit();
+            }
+
         if (hasWin)
         {
             // Evita cualquier movimiento o disparo
@@ -116,29 +126,19 @@ public class playerControl : MonoBehaviour
 
         }
 
-        if (Input.GetKeyDown(KeyCode.R))
-        {
-            SceneManager.LoadScene(SceneManager.GetActiveScene().name);
-        }
-
-        if (Input.GetKeyDown(KeyCode.Escape))
-        {
-            Application.Quit();
-        }
-
         if (enemykilled >= 3)
         {
             jetpack.SetActive(true);
         }
 
     }
-    
+
     IEnumerator PlayJumpAnimation()
-        {
-            anim.SetBool("Jump", true);        // Activa animación
-            yield return new WaitForSeconds(jumpduration); // Espera X segundos
-            anim.SetBool("Jump", false);       // Desactiva animación
-        }
+    {
+        anim.SetBool("Jump", true);        // Activa animación
+        yield return new WaitForSeconds(jumpduration); // Espera X segundos
+        anim.SetBool("Jump", false);       // Desactiva animación
+    }
 
 
     void OnTriggerEnter(Collider other)
@@ -161,7 +161,7 @@ public class playerControl : MonoBehaviour
             );
             jetpackTransform.localRotation = Quaternion.Euler(0, 180, 0);
         }
-        
+
         if (other.gameObject.CompareTag("Win"))
         {
             hasWin = true;
@@ -179,5 +179,4 @@ public class playerControl : MonoBehaviour
                                0.2f);
     }
     
-
 }
