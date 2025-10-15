@@ -1,4 +1,7 @@
+using NUnit.Framework;
 using UnityEditor.Callbacks;
+using UnityEditor.MPE;
+using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -19,12 +22,15 @@ public class playerControl : MonoBehaviour
     [SerializeField] GameObject wintxt;
     Animator anim;
 
+    float jumpduration = 2f;
+
     Rigidbody rb;
     public Transform jetpackTransform;
     public Transform playerTransform;
 
     private bool isAttached;
     private bool isFlying;
+    private bool hasWin;
 
     void Start()
     {
@@ -36,6 +42,17 @@ public class playerControl : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
+
+        if (hasWin)
+        {
+            // Evita cualquier movimiento o disparo
+            anim.SetBool("Run", false);
+            anim.SetBool("Jump", false);
+            Movimiento = Vector3.zero;
+            controller.Move(Vector3.zero);
+            return;
+        }
+
         Movimiento.x = Input.GetAxis("Horizontal") * speed;
         Movimiento.z = Input.GetAxis("Vertical") * speed;
         //Transformo la dirección a ejes locales del personaje
@@ -62,7 +79,7 @@ public class playerControl : MonoBehaviour
                 anim.SetBool("Run", false);
 
                 if (tocandoSuelo())
-                Movimiento.y = 0f;
+                    Movimiento.y = 0f;
             }
 
             Movimiento.y += jetForce * Time.deltaTime;
@@ -80,22 +97,13 @@ public class playerControl : MonoBehaviour
             }
         }
 
-        if (!isFlying){
-
-            if (tocandoSuelo())
+        if (!isFlying && tocandoSuelo())
+        {
+            if (Input.GetKeyDown(KeyCode.Space))
             {
-                if (Input.GetKeyDown(KeyCode.Space))
-                {
-                    Movimiento.y = jump;
-                    anim.SetBool("Jump", true);
-                }
-
-                else
-                {
-                    anim.SetBool("Jump", false);
-                }
+                Movimiento.y = jump;
+                StartCoroutine(PlayJumpAnimation());
             }
-
         }
 
         Movimiento.y += gravity * Time.deltaTime;
@@ -113,30 +121,38 @@ public class playerControl : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.R))
         {
             SceneManager.LoadScene(SceneManager.GetActiveScene().name);
-            Debug.Log("Scene Reloaded");
         }
 
         if (Input.GetKeyDown(KeyCode.Escape))
         {
             Application.Quit();
         }
-            
+
         if (enemykilled >= 3)
         {
             jetpack.SetActive(true);
         }
 
     }
+    
+    IEnumerator PlayJumpAnimation()
+        {
+            anim.SetBool("Jump", true);        // Activa animación
+            yield return new WaitForSeconds(jumpduration); // Espera X segundos
+            anim.SetBool("Jump", false);       // Desactiva animación
+        }
+
 
     void OnTriggerEnter(Collider other)
     {
         if (other.gameObject.CompareTag("Enemy"))
         {
             SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+            
             Debug.Log("Restart bc of collision with enemy");
         }
 
-        if (other.CompareTag("Item"))
+        if (other.gameObject.CompareTag("Item"))
         {
             isAttached = true;
             jetpackTransform.parent = playerTransform;
@@ -148,11 +164,12 @@ public class playerControl : MonoBehaviour
             jetpackTransform.localRotation = Quaternion.Euler(0, 180, 0);
         }
         
-        if (other.CompareTag("Finish"))
+        if (other.gameObject.CompareTag("Win"))
         {
+            hasWin = true;
             anim.SetTrigger("animWin");
             wintxt.SetActive(true);
-            Debug.Log("You win!");
+            Destroy(jetpack);
         }
 
     }
