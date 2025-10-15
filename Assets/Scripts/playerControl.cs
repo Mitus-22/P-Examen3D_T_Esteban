@@ -1,6 +1,4 @@
 using NUnit.Framework;
-using UnityEditor.Callbacks;
-using UnityEditor.MPE;
 using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -148,7 +146,7 @@ public class playerControl : MonoBehaviour
         if (other.gameObject.CompareTag("Enemy"))
         {
             SceneManager.LoadScene(SceneManager.GetActiveScene().name);
-            
+
             Debug.Log("Restart bc of collision with enemy");
         }
 
